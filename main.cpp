@@ -3,21 +3,22 @@
 #include "settings/settings.h"
 
 QtMessageHandler messageHandler = nullptr;
+QString logFileName;
 int logFileSize = 0;
 
 void logToFile(QtMsgType type, const QMessageLogContext& context, const QString& msg){
     QString message = qFormatLogMessage(type, context, msg);
     
-    static FILE* f = fopen("chat_observer.log", "a");
+    static FILE* f = fopen(logFileName.toStdString().c_str(), "a");
 
     fseek(f, 0, SEEK_END);
     if(ftell(f) > logFileSize * 1024 * 1024){
         fclose(f);
-        f = fopen("message_server.log", "w");
+        f = fopen(logFileName.toStdString().c_str(), "w");
     }
     else{
         fclose(f);
-        f = fopen("message_server.log", "a");
+        f = fopen(logFileName.toStdString().c_str(), "a");
     }
 
     fprintf(f, "%s\n", qPrintable(message));
@@ -39,9 +40,11 @@ int main(int argc, char** argv){
         exit(1);
     }
 
+    logFileName = settings.getStringValue("logFileName");
+    logFileSize = settings.getIntValue("logFileSize");
+
     if(settings.getBoolValue("logToFile")){
         messageHandler = qInstallMessageHandler(logToFile);
-        logFileSize = settings.getIntValue("logFileSize");
     }
 
     QCoreApplication app(argc, argv);
